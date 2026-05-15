@@ -30,6 +30,7 @@ function setupEventListeners() {
 
   // 翻译按钮
   document.getElementById('translateBtn').addEventListener('click', startTranslate);
+  document.getElementById('targetLang').addEventListener('change', updateCustomLangVisibility);
 }
 
 // 消息监听（只注册一次）
@@ -58,9 +59,19 @@ async function checkApiKey() {
   if (settings.targetLang) {
     document.getElementById('targetLang').value = settings.targetLang;
   }
+  if (settings.customTargetLang) {
+    document.getElementById('targetLang').value = 'custom';
+    document.getElementById('customTargetLang').value = settings.customTargetLang;
+  }
+  updateCustomLangVisibility();
+
+  if (settings.defaultDisplayMode) {
+    document.getElementById('displayMode').value = settings.defaultDisplayMode;
+  }
 
   // 提取当前页面内容
   await extractPageContent();
+  await loadTranslationState();
 }
 
 // 显示无 API Key 状态
@@ -68,6 +79,25 @@ function showNoApiKey() {
   document.getElementById('mainContent').style.display = 'none';
   document.getElementById('noApiKey').style.display = 'block';
   document.getElementById('noContent').style.display = 'none';
+}
+
+async function loadTranslationState() {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'getTranslationState' });
+    if (!response?.success || !response.state) return;
+
+    const state = response.state;
+    if (state.status === 'translating' || state.status === 'bilingual') {
+      const progress = typeof state.progress === 'number' ? `，进度 ${state.progress}%` : '';
+      setState(State.TRANSLATING, `正在翻译${progress}`);
+    } else if (state.status === 'completed') {
+      setState(State.COMPLETED, `翻译完成，可在右侧查看译文${state.title ? `：${state.title}` : ''}`);
+    } else if (state.status === 'error') {
+      setState(State.ERROR, state.error || '翻译失败');
+    }
+  } catch (error) {
+    console.warn('读取翻译状态失败:', error.message);
+  }
 }
 
 // 显示无内容状态
@@ -87,6 +117,12 @@ async function extractPageContent() {
 
     if (!tab || !tab.id) {
       showNoContent();
+      return;
+    }
+
+    if (isRestrictedUrl(tab.url)) {
+      showNoContent();
+      setState(State.ERROR, getRestrictedPageMessage(tab.url));
       return;
     }
 
@@ -137,26 +173,79 @@ async function startTranslate() {
     return;
   }
 
-  const targetLang = document.getElementById('targetLang').value;
+  const targetLang = getSelectedTargetLang();
+  const displayMode = document.getElementById('displayMode').value;
+
+  const threshold = Number(settings.longTextConfirmThreshold ?? 5000);
+  if (threshold > 0 && extractedContent.textLength > threshold) {
+    const estimatedParagraphs = Math.ceil(extractedContent.textLength / 200);
+    const displayMode = document.getElementById('displayMode').value;
+    const bilingualNote = displayMode === 'bilingual' ? `\n双语模式预计需要 ${estimatedParagraphs} 次分段翻译请求。` : '';
+    const ok = window.confirm(`当前页面约 ${extractedContent.textLength} 字，翻译会消耗更多 API 请求。${bilingualNote}\n是否继续？`);
+    if (!ok) {
+      setState(State.READY, '已取消翻译');
+      return;
+    }
+  }
 
   setState(State.TRANSLATING, '正在翻译，请稍候...');
 
   try {
     // 获取当前活动标签页
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id) {
+      setState(State.ERROR, '无法找到活动标签页');
+      return;
+    }
+
+    if (isRestrictedUrl(tab.url)) {
+      setState(State.ERROR, getRestrictedPageMessage(tab.url));
+      return;
+    }
 
     // 向内容脚本发送翻译请求
     chrome.tabs.sendMessage(tab.id, {
       action: 'startTranslate',
       content: extractedContent,
       targetLang: targetLang,
-      apiKey: settings.apiKey
+      apiKey: settings.apiKey,
+      displayMode: displayMode
     });
 
   } catch (error) {
     console.error('翻译失败:', error);
     setState(State.ERROR, '翻译失败，请重试');
   }
+}
+
+function getSelectedTargetLang() {
+  const value = document.getElementById('targetLang').value;
+  if (value === 'custom') {
+    return document.getElementById('customTargetLang').value.trim() || '中文';
+  }
+  return value;
+}
+
+function updateCustomLangVisibility() {
+  const select = document.getElementById('targetLang');
+  const input = document.getElementById('customTargetLang');
+  input.style.display = select.value === 'custom' ? 'block' : 'none';
+}
+
+function isRestrictedUrl(url = '') {
+  if (!url) return true;
+  return /^(chrome|chrome-extension|edge|about|devtools):/i.test(url)
+    || /^https:\/\/chromewebstore\.google\.com\//i.test(url)
+    || /^https:\/\/chrome\.google\.com\/webstore\//i.test(url);
+}
+
+function getRestrictedPageMessage(url = '') {
+  if (!url) return '当前页面不支持内容脚本翻译';
+  if (/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/i.test(url)) {
+    return 'Chrome Web Store 页面不支持内容脚本翻译';
+  }
+  const scheme = url.split(':')[0] || '当前';
+  return `${scheme}:// 页面不支持内容脚本翻译`;
 }
 
 // 处理翻译状态

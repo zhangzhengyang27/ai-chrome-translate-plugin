@@ -219,12 +219,12 @@ class ContentExtractor {
     container.querySelectorAll('script, style, noscript').forEach(el => el.remove());
 
     // 获取文本，保留段落结构
-    const paragraphs = container.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre');
+    const paragraphs = container.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, table');
     const texts = [];
 
     if (paragraphs.length > 0) {
       paragraphs.forEach(p => {
-        const text = p.textContent.trim();
+        const text = this.extractMarkdownText(p).trim();
         if (text) {
           // 为标题添加标记
           if (/^h[1-6]$/i.test(p.tagName)) {
@@ -240,6 +240,118 @@ class ContentExtractor {
     }
 
     return texts.join('\n\n');
+  }
+
+  extractMarkdownText(node) {
+    if (!node) return '';
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent.replace(/\s+/g, ' ');
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return '';
+    }
+
+    const tagName = node.tagName.toLowerCase();
+    if (tagName === 'br') return '\n';
+    if (tagName === 'table') return this.extractMarkdownTable(node);
+    if (tagName === 'img') {
+      const src = this.resolveUrl(node.getAttribute('src'));
+      const alt = node.getAttribute('alt') || '图片';
+      return src ? `![${this.escapeMarkdown(alt)}](${src})` : '';
+    }
+
+    // Block-level elements with Markdown prefix
+    if (/^h([1-6])$/.test(tagName)) {
+      const level = parseInt(tagName[1]);
+      const content = this.extractInlineMarkdown(node);
+      return content ? `\n${'#'.repeat(level)} ${content}\n` : '';
+    }
+
+    if (tagName === 'pre') {
+      const lang = node.querySelector('code')?.className?.replace('language-', '').replace('lang-', '') || '';
+      const code = node.querySelector('code')?.textContent || node.textContent;
+      return `\n\`\`\`${lang}\n${code.trim()}\n\`\`\`\n`;
+    }
+
+    if (tagName === 'blockquote') {
+      const content = this.extractInlineMarkdown(node);
+      return content ? content.split('\n').map(line => `> ${line}`).join('\n') : '';
+    }
+
+    if (tagName === 'ul') {
+      return Array.from(node.children)
+        .filter(li => li.tagName.toLowerCase() === 'li')
+        .map(li => `- ${this.extractInlineMarkdown(li).trim()}`)
+        .join('\n');
+    }
+
+    if (tagName === 'ol') {
+      return Array.from(node.children)
+        .filter(li => li.tagName.toLowerCase() === 'li')
+        .map((li, i) => `${i + 1}. ${this.extractInlineMarkdown(li).trim()}`)
+        .join('\n');
+    }
+
+    if (tagName === 'hr') return '\n---\n';
+
+    // Inline elements
+    const content = Array.from(node.childNodes)
+      .map(child => this.extractMarkdownText(child))
+      .join('')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
+      .trim();
+
+    if (!content) return '';
+
+    if (tagName === 'a') {
+      const href = this.resolveUrl(node.getAttribute('href'));
+      return href ? `[${this.escapeMarkdown(content)}](${href})` : content;
+    }
+
+    if (tagName === 'strong' || tagName === 'b') return `**${content}**`;
+    if (tagName === 'em' || tagName === 'i') return `*${content}*`;
+    if (tagName === 'del' || tagName === 's') return `~~${content}~~`;
+    if (tagName === 'code') return `\`${content.replace(/`/g, '\\`')}\``;
+
+    return content;
+  }
+
+  extractInlineMarkdown(node) {
+    return Array.from(node.childNodes)
+      .map(child => this.extractMarkdownText(child))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  extractMarkdownTable(table) {
+    const rows = Array.from(table.querySelectorAll('tr'))
+      .map(row => Array.from(row.querySelectorAll('th, td')).map(cell => this.extractMarkdownText(cell).replace(/\s+/g, ' ').trim()))
+      .filter(cells => cells.length > 0);
+    if (rows.length === 0) return '';
+
+    const header = rows[0];
+    const separator = header.map(() => '---');
+    const body = rows.slice(1);
+    return [header, separator, ...body]
+      .map(cells => `| ${cells.join(' | ')} |`)
+      .join('\n');
+  }
+
+  resolveUrl(url) {
+    if (!url || url.startsWith('javascript:')) return '';
+    try {
+      return new URL(url, window.location.href).href;
+    } catch (error) {
+      return '';
+    }
+  }
+
+  escapeMarkdown(text = '') {
+    return text.replace(/([\\[\]])/g, '\\$1');
   }
 
   /**

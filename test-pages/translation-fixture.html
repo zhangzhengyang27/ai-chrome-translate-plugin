@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Translate 测试文章</title>
+  <style>
+    body {
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.7;
+      color: #222;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <article>
+    <h1>AI Translate 测试文章</h1>
+    <p>这是一个用于手动验证 Chrome 翻译插件的本地测试页面，包含段落、链接、图片、列表、代码块和表格。</p>
+    <p>这里有一个指向 <a href="https://www.deepseek.com/">DeepSeek 官网</a> 的链接，用来检查 Markdown 导出是否保留原始 URL。</p>
+    <blockquote>这是一段引用内容，用来验证正文提取和双语插入是否保留阅读结构。</blockquote>
+    <h2>功能列表</h2>
+    <ul>
+      <li>选中文本后显示翻译按钮。</li>
+      <li>右键菜单可以翻译选中文本和当前页面。</li>
+      <li>双语模式应在原文段落下方插入译文。</li>
+    </ul>
+    <h2>代码块</h2>
+    <pre><code>function hello() {
+  return "AI Translate";
+}</code></pre>
+    <h2>表格</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>场景</th>
+          <th>预期结果</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Markdown 下载</td>
+          <td>保留标题、链接和图片。</td>
+        </tr>
+        <tr>
+          <td>恢复原文</td>
+          <td>移除所有插件插入节点。</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2>图片</h2>
+    <p><img src="https://www.deepseek.com/favicon.ico" alt="DeepSeek 图标"></p>
+  </article>
+</body>
+</html>

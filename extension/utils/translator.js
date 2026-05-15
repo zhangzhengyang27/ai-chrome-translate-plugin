@@ -18,7 +18,7 @@ class DeepSeekTranslator {
    * @param {Function} onComplete - 翻译完成时的回调
    * @param {Function} onError - 错误发生时的回调
    */
-  async translate(text, targetLang, onChunk, onComplete, onError) {
+  async translate(text, targetLang, onChunk, onComplete, onError, options = {}) {
     try {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
@@ -28,21 +28,26 @@ class DeepSeekTranslator {
         },
         body: JSON.stringify({
           model: this.model,
-          messages: this.buildMessages(text, targetLang),
+          messages: options.messages || this.buildMessages(text, targetLang),
           stream: true
-        })
+        }),
+        signal: options.signal
       });
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.error?.message || `API 请求失败: ${response.status}`);
+        throw new Error(this.formatApiError(response.status, error.error?.message));
       }
 
       await this.processStream(response, onChunk, onComplete);
 
     } catch (error) {
+      if (error.name === 'AbortError') {
+        onError('翻译已取消');
+        return;
+      }
       console.error('翻译错误:', error);
-      onError(error.message || '翻译失败');
+      onError(this.formatNetworkError(error));
     }
   }
 
@@ -60,6 +65,36 @@ class DeepSeekTranslator {
         content: `请将以下文章翻译成${targetLang}，保持原有的格式和结构，使用 Markdown 格式输出：\n\n${text}`
       }
     ];
+  }
+
+  buildBatchMessages(blocks, targetLang) {
+    return [
+      {
+        role: 'system',
+        content: `你是一位专业的翻译专家。请将输入 JSON 数组中的 text 翻译成${targetLang}，保持每个 id 不变，只返回严格 JSON 数组，不要输出 Markdown 代码块或解释。返回格式：[{"id":"原 id","translated":"译文"}]。`
+      },
+      {
+        role: 'user',
+        content: JSON.stringify(blocks.map(block => ({ id: block.id, text: block.source })))
+      }
+    ];
+  }
+
+  formatApiError(status, detail = '') {
+    const suffix = detail ? `（${detail}）` : '';
+    if (status === 401 || status === 403) return `API Key 无效或无权限，请检查设置页配置${suffix}`;
+    if (status === 402) return `DeepSeek 账户余额不足或计费异常，请检查账户状态${suffix}`;
+    if (status === 429) return `请求过于频繁，已触发限流，请稍后重试${suffix}`;
+    if (status >= 500) return `DeepSeek 服务暂时不可用，请稍后重试${suffix}`;
+    return `API 请求失败：${status}${suffix}`;
+  }
+
+  formatNetworkError(error) {
+    const message = error?.message || '';
+    if (/Failed to fetch|NetworkError|Load failed/i.test(message)) {
+      return '网络连接失败，请检查网络或稍后重试';
+    }
+    return message || '翻译失败';
   }
 
   /**

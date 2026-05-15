@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Translate 完整测试页</title>
+  <style>
+    body {
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.7;
+      color: #222;
+    }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+  </style>
+</head>
+<body>
+  <article>
+    <h1>AI Translate 完整测试页</h1>
+    <p>本页面覆盖标题层级、段落、链接、图片、有序/无序列表、代码块（行内+块级）、引用、表格、删除线、水平线等场景。</p>
+
+    <h2>1. 链接与行内格式</h2>
+    <p>访问 <a href="https://www.deepseek.com/">DeepSeek 官网</a>，或查看 <strong>加粗文本</strong>、<em>斜体文本</em>、<del>删除线文本</del>、<code>行内代码</code> 的渲染效果。</p>
+
+    <h2>2. 有序列表</h2>
+    <ol>
+      <li>加载 extension/ 目录到 Chrome</li>
+      <li>在设置页配置 API Key</li>
+      <li>打开本测试页，点击 popup 翻译</li>
+      <li>验证右侧面板或双语插入</li>
+    </ol>
+
+    <h2>3. 无序列表</h2>
+    <ul>
+      <li>选中文本后应出现"译"按钮</li>
+      <li>右键菜单可翻译选区或页面</li>
+      <li>快捷键 Alt+T / Alt+Shift+T / Alt+Shift+X</li>
+    </ul>
+
+    <h3>3.1 嵌套场景</h3>
+    <p>列表嵌套暂不做深度测试，但应保证外层列表不丢失。</p>
+
+    <h2>4. 代码块</h2>
+    <pre><code class="language-javascript">function greet(name) {
+  console.log(`Hello, ${name}!`);
+  return true;
+}</code></pre>
+
+    <h2>5. 引用</h2>
+    <blockquote>这是一段引用内容，验证正文提取和双语插入是否保留阅读结构。引用内可包含 <strong>加粗</strong> 和 <a href="https://example.com">链接</a>。</blockquote>
+
+    <h2>6. 表格</h2>
+    <table>
+      <thead>
+        <tr><th>场景</th><th>预期结果</th><th>备注</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Markdown 下载</td><td>保留标题、链接和图片</td><td>仅译文模式</td></tr>
+        <tr><td>双语下载</td><td>原文+译文对照</td><td>双语模式</td></tr>
+        <tr><td>恢复原文</td><td>移除所有插件插入节点</td><td>网页内双语</td></tr>
+      </tbody>
+    </table>
+
+    <h2>7. 图片</h2>
+    <p><img src="https://www.deepseek.com/favicon.ico" alt="DeepSeek 图标"></p>
+
+    <h2>8. 水平线</h2>
+    <hr>
+
+    <h2>9. 多级标题</h2>
+    <h4>H4 标题</h4>
+    <h5>H5 标题</h5>
+    <p>验证标题层级在 Markdown 导出中是否正确保留。</p>
+
+    <h2>10. 长段落</h2>
+    <p>这是一段较长的文本，用于测试长文确认阈值是否生效。当页面字数超过设定阈值时，popup 应弹出确认对话框提示用户。本段落故意拉长以增加总字数。人工智能翻译技术近年来取得了显著进展，基于大语言模型的翻译系统能够在保持原文语义的同时生成流畅自然的译文。DeepSeek 作为国内领先的大模型服务商，提供了高效且经济的 API 接口，使得开发者可以轻松集成翻译功能到各类应用中。本插件正是基于 DeepSeek API 实现的智能翻译工具，支持网页文章一键翻译、选区翻译、双语对照和 Markdown 导出等功能。</p>
+  </article>
+</body>
+</html>

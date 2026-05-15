@@ -16,82 +16,166 @@
   </div>
 
   <div class="content">
-    <!-- API 配置 -->
-    <div class="card">
-      <div class="card-title">
-        <span>🔑</span> API 配置
-      </div>
-
-      <div class="form-group">
-        <label for="apiKey">DeepSeek API Key</label>
-        <div class="api-key-wrapper">
-          <input type="password" id="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
-          <button type="button" class="toggle-visibility" id="toggleVisibility" title="显示/隐藏">👁️</button>
+    <div class="cards-grid">
+      <!-- API 配置 -->
+      <div class="card">
+        <div class="card-title">
+          <span>🔑</span> API 配置
         </div>
-        <p class="help-text">
-          从 <a href="https://platform.deepseek.com/api_keys" target="_blank">DeepSeek 平台</a> 获取 API Key
-        </p>
+
+        <div class="form-group">
+          <label for="apiKey">DeepSeek API Key</label>
+          <div class="api-key-wrapper">
+            <input type="password" id="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+            <button type="button" class="toggle-visibility" id="toggleVisibility" title="显示/隐藏">👁️</button>
+          </div>
+          <p class="help-text">
+            从 <a href="https://platform.deepseek.com/api_keys" target="_blank">DeepSeek 平台</a> 获取 API Key
+          </p>
+        </div>
+
+        <button class="save-btn primary" id="saveApiKey">
+          <span>💾</span>
+          <span>保存 API Key</span>
+        </button>
+        <button class="save-btn danger" id="deleteApiKey" type="button">
+          <span>🗑️</span>
+          <span>删除 API Key</span>
+        </button>
+        <div class="status-msg" id="apiStatus"></div>
       </div>
 
-      <button class="save-btn primary" id="saveApiKey">
-        <span>💾</span>
-        <span>保存 API Key</span>
-      </button>
-      <button class="save-btn danger" id="deleteApiKey" type="button">
-        <span>🗑️</span>
-        <span>删除 API Key</span>
-      </button>
-      <div class="status-msg" id="apiStatus"></div>
-    </div>
+      <!-- 翻译设置 -->
+      <div class="card">
+        <div class="card-title">
+          <span>🌐</span> 翻译设置
+        </div>
 
-    <!-- 翻译设置 -->
-    <div class="card">
-      <div class="card-title">
-        <span>🌐</span> 翻译设置
+        <div class="form-group">
+          <label for="defaultLang">默认目标语言</label>
+          <select id="defaultLang">
+            <option value="中文" selected>中文</option>
+            <option value="英文">英文</option>
+            <option value="日文">日文</option>
+            <option value="韩文">韩文</option>
+            <option value="法文">法文</option>
+            <option value="德文">德文</option>
+            <option value="西班牙文">西班牙文</option>
+            <option value="俄文">俄文</option>
+            <option value="葡萄牙文">葡萄牙文</option>
+            <option value="意大利文">意大利文</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="customTargetLang">自定义目标语言</label>
+          <input type="text" id="customTargetLang" placeholder="例如：简体中文、English、日语敬体">
+        </div>
+
+        <div class="form-group">
+          <label for="panelWidth">翻译面板宽度</label>
+          <select id="panelWidth">
+            <option value="40">40%</option>
+            <option value="50" selected>50%</option>
+            <option value="60">60%</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="defaultDisplayMode">默认显示模式</label>
+          <select id="defaultDisplayMode">
+            <option value="panel" selected>右侧面板</option>
+            <option value="bilingual">网页内双语</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="markdownMode">Markdown 导出模式</label>
+          <select id="markdownMode">
+            <option value="translated" selected>仅译文</option>
+            <option value="bilingual">原文 + 译文</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="bilingualStyle">网页内双语样式</label>
+          <select id="bilingualStyle">
+            <option value="compact" selected>轻量</option>
+            <option value="highlight">明显</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="longTextConfirmThreshold">长文确认阈值</label>
+          <select id="longTextConfirmThreshold">
+            <option value="0">不提醒</option>
+            <option value="5000" selected>超过 5000 字提醒</option>
+            <option value="10000">超过 10000 字提醒</option>
+            <option value="20000">超过 20000 字提醒</option>
+          </select>
+        </div>
+
+        <button class="save-btn primary" id="saveSettings">
+          <span>💾</span>
+          <span>保存设置</span>
+        </button>
+        <div class="status-msg" id="settingsStatus"></div>
       </div>
 
-      <div class="form-group">
-        <label for="defaultLang">默认目标语言</label>
-        <select id="defaultLang">
-          <option value="中文" selected>中文</option>
-          <option value="英文">英文</option>
-          <option value="日文">日文</option>
-          <option value="韩文">韩文</option>
-          <option value="法文">法文</option>
-          <option value="德文">德文</option>
-          <option value="西班牙文">西班牙文</option>
-          <option value="俄文">俄文</option>
-          <option value="葡萄牙文">葡萄牙文</option>
-          <option value="意大利文">意大利文</option>
-        </select>
-      </div>
+      <!-- 其他设置 - 占整行 -->
+      <div class="card card-full">
+        <div class="card-title">
+          <span>⚙️</span> 其他设置
+        </div>
 
-      <div class="form-group">
-        <label for="panelWidth">翻译面板宽度</label>
-        <select id="panelWidth">
-          <option value="40">40%</option>
-          <option value="50" selected>50%</option>
-          <option value="60">60%</option>
-        </select>
-      </div>
+        <div class="cards-grid">
+          <div>
+            <div class="form-group">
+              <label for="disabledSites">禁用选区按钮的网站</label>
+              <textarea id="disabledSites" rows="4" placeholder="每行一个域名，例如：example.com"></textarea>
+              <p class="help-text">匹配当前页面 hostname，命中后不显示选中文本翻译按钮。</p>
+            </div>
 
-      <button class="save-btn primary" id="saveSettings">
-        <span>💾</span>
-        <span>保存设置</span>
-      </button>
-      <div class="status-msg" id="settingsStatus"></div>
-    </div>
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="selectionTranslateEnabled" checked>
+                启用选中文本翻译按钮
+              </label>
+            </div>
 
-    <!-- 说明 -->
-    <div class="info-card">
-      <div class="title">
-        <span>ℹ️</span> 关于隐私
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="debugLoggingEnabled">
+                启用调试日志
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <div class="form-group">
+              <label>快捷键</label>
+              <p class="help-text">
+                默认快捷键：Alt+T 翻译选区 / Alt+Shift+T 翻译页面 / Alt+Shift+X 关闭翻译 UI<br>
+                <a href="chrome://extensions/shortcuts" id="shortcutLink">前往 chrome://extensions/shortcuts 自定义快捷键</a>
+              </p>
+            </div>
+
+            <!-- 说明 -->
+            <div class="info-card">
+              <div class="title">
+                <span>ℹ️</span> 关于隐私
+              </div>
+              <ul>
+                <li>API Key 仅存储在本地浏览器中</li>
+                <li>用户主动翻译的文本会发送到 DeepSeek API</li>
+                <li>不保存翻译历史，不缓存译文内容</li>
+                <li>chrome://、Chrome Web Store、内置 PDF 等受限页面不支持内容脚本翻译</li>
+                <li>可在 chrome://extensions/shortcuts 调整快捷键</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
-      <ul>
-        <li>API Key 仅存储在本地浏览器中</li>
-        <li>不会上传到任何第三方服务器</li>
-        <li>翻译内容直接由 DeepSeek 处理</li>
-      </ul>
     </div>
 
     <!-- 版本信息 -->

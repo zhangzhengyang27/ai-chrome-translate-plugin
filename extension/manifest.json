@@ -5,7 +5,9 @@
   "description": "基于 DeepSeek 的智能翻译插件，支持网页文章一键翻译和 Markdown 下载",
   "permissions": [
     "activeTab",
-    "storage"
+    "storage",
+    "contextMenus",
+    "notifications"
   ],
   "host_permissions": [
     "https://api.deepseek.com/*"
@@ -18,13 +20,43 @@
       "128": "icons/icon128.png"
     }
   },
+  "commands": {
+    "translate-selection": {
+      "suggested_key": {
+        "default": "Alt+T",
+        "mac": "Alt+T"
+      },
+      "description": "翻译选中文本"
+    },
+    "translate-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+T",
+        "mac": "Alt+Shift+T"
+      },
+      "description": "翻译当前页面正文"
+    },
+    "close-translate-ui": {
+      "suggested_key": {
+        "default": "Alt+Shift+X",
+        "mac": "Alt+Shift+X"
+      },
+      "description": "关闭翻译浮窗或面板"
+    }
+  },
   "background": {
     "service_worker": "background/background.js"
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/content.js"],
+      "js": [
+        "utils/file-name.js",
+        "utils/marked.min.js",
+        "utils/markdown.js",
+        "utils/content-extractor.js",
+        "utils/translator.js",
+        "content/content.js"
+      ],
       "css": ["content/panel.css"],
       "run_at": "document_idle"
     }

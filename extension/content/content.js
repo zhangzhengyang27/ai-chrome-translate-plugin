@@ -4,379 +4,6 @@
  */
 
 // ============================================
-// 工具模块（内联）
-// ============================================
-
-// ---------- 文件名生成 ----------
-function generateFileName(title) {
-  if (!title) title = 'untitled';
-  let name = title
-    .trim()
-    .replace(/[/\\:*?"<>|#%&{}!$@`]/g, '')
-    .replace(/[，。！？、；：""''【】《》（）]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase()
-    .substring(0, 245);
-  if (!name) name = 'untitled';
-  return name + '.md';
-}
-
-// ---------- Markdown 解析 ----------
-const MarkdownParser = {
-  escapeHtml(text) {
-    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return text.replace(/[&<>"']/g, m => map[m]);
-  },
-
-  parse(markdown, images = []) {
-    let html = markdown;
-
-    // 处理图片引用
-    if (images.length > 0) {
-      images.forEach((img, index) => {
-        const pattern = new RegExp(`\\[图片\\s*${index + 1}\\]`, 'gi');
-        html = html.replace(pattern, `![${img.alt || '图片'}](${img.url})`);
-      });
-    }
-
-    html = this.escapeHtml(html);
-
-    // 代码块
-    html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-      return `<pre><code class="language-${lang}">${code.trim()}</code></pre>`;
-    });
-
-    // 行内代码
-    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-    // 标题
-    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-
-    // 加粗和斜体
-    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-    html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
-    html = html.replace(/_(.+?)_/g, '<em>$1</em>');
-
-    // 删除线
-    html = html.replace(/~~(.+?)~~/g, '<del>$1</del>');
-
-    // 图片
-    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
-
-    // 链接
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-
-    // 引用
-    html = html.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>');
-
-    // 列表
-    html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
-    html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
-
-    // 水平线
-    html = html.replace(/^---$/gm, '<hr>');
-    html = html.replace(/^\*\*\*$/gm, '<hr>');
-
-    // 换行
-    html = html.replace(/  \n/g, '<br>\n');
-
-    // 段落
-    const paragraphs = html.split(/\n\n+/);
-    html = paragraphs.map(p => {
-      p = p.trim();
-      if (!p) return '';
-      if (p.match(/^<(h[1-6]|ul|ol|li|blockquote|pre|hr|img)/i)) return p;
-      return `<p>${p.replace(/\n/g, '<br>')}</p>`;
-    }).join('\n');
-
-    return html;
-  },
-
-  prepareDownload(translatedContent, images) {
-    let markdown = translatedContent;
-    if (images && images.length > 0) {
-      const hasImages = /!\[.+\]\(.+\)/.test(markdown);
-      if (!hasImages) {
-        markdown += '\n\n---\n\n## 图片\n\n';
-        images.forEach(img => {
-          markdown += `![${img.alt || '图片'}](${img.url})\n\n`;
-        });
-      }
-    }
-    return markdown;
-  }
-};
-
-// ---------- 内容提取 ----------
-class ContentExtractor {
-  constructor() {
-    this.contentSelectors = [
-      'article', '[role="main"]', 'main', '.post-content', '.article-content',
-      '.entry-content', '.content', '.post', '.article', '#content',
-      '.story-body', '.article-body', '.node-content', '.field-name-body'
-    ];
-    this.excludeSelectors = [
-      'script', 'style', 'nav', 'header', 'footer', 'aside', '.sidebar',
-      '.navigation', '.menu', '.comments', '.comment', '.ads', '.advertisement',
-      '.social-share', '.related-posts', '.author-bio', '[role="navigation"]',
-      '[role="complementary"]'
-    ];
-  }
-
-  extract(doc) {
-    const title = this.extractTitle(doc);
-    const content = this.findContent(doc);
-    if (!content) {
-      return { success: false, error: '无法找到页面内容' };
-    }
-    const text = this.extractText(content);
-    const images = this.extractImages(content);
-    const styles = this.extractStyles(content);
-    return {
-      success: true,
-      data: {
-        title: title,
-        text: text,
-        excerpt: text.substring(0, 200) + (text.length > 200 ? '...' : ''),
-        textLength: text.length,
-        images: images,
-        styles: styles,
-        originalHtml: content.innerHTML
-      }
-    };
-  }
-
-  extractTitle(doc) {
-    const selectors = ['article h1', 'post-title', '.article-title', '.entry-title',
-                       'h1.title', 'h1', '[itemprop="headline"]', 'title'];
-    for (const selector of selectors) {
-      const element = doc.querySelector(selector);
-      if (element) return element.textContent.trim();
-    }
-    return doc.title || '无标题';
-  }
-
-  findContent(doc) {
-    for (const selector of this.contentSelectors) {
-      const element = doc.querySelector(selector);
-      if (element && this.hasSubstantialContent(element)) return element;
-    }
-    const readabilityContent = this.readabilityFallback(doc);
-    if (readabilityContent) return readabilityContent;
-    return this.findLargestTextBlock(doc);
-  }
-
-  readabilityFallback(doc) {
-    if (!doc.body) return null;
-    const excludeSelectors = this.excludeSelectors.join(',');
-    const candidates = [];
-    const elements = doc.body.querySelectorAll('div, section, article');
-    elements.forEach(el => {
-      if (this.isExcludedElement(el)) return;
-      const clone = el.cloneNode(true);
-      clone.querySelectorAll(excludeSelectors).forEach(node => node.remove());
-      const paragraphs = clone.querySelectorAll('p');
-      const text = clone.textContent || '';
-      if (paragraphs.length >= 3 && text.length > 500) {
-        candidates.push({ element: el, score: paragraphs.length * 20 + text.length * 0.1 });
-      }
-    });
-    if (candidates.length > 0) {
-      candidates.sort((a, b) => b.score - a.score);
-      return candidates[0].element;
-    }
-    return null;
-  }
-
-  hasSubstantialContent(element) {
-    const paragraphs = element.querySelectorAll('p');
-    const text = element.textContent || '';
-    return paragraphs.length >= 2 && text.length > 300;
-  }
-
-  findLargestTextBlock(doc) {
-    const elements = doc.body.querySelectorAll('div, section');
-    let largest = null;
-    let maxLength = 0;
-    elements.forEach(el => {
-      const text = el.textContent || '';
-      if (text.length > maxLength && !this.isExcludedElement(el)) {
-        maxLength = text.length;
-        largest = el;
-      }
-    });
-    return largest;
-  }
-
-  isExcludedElement(element) {
-    const excludeSelectors = this.excludeSelectors.join(',');
-    return element.matches(excludeSelectors) || element.closest(excludeSelectors);
-  }
-
-  extractText(element) {
-    const container = document.createElement('div');
-    container.innerHTML = element.innerHTML;
-    container.querySelectorAll('script, style, noscript').forEach(el => el.remove());
-    const paragraphs = container.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre');
-    const texts = [];
-    if (paragraphs.length > 0) {
-      paragraphs.forEach(p => {
-        const text = p.textContent.trim();
-        if (text) {
-          if (/^h[1-6]$/i.test(p.tagName)) {
-            texts.push(`\n## ${text}\n`);
-          } else {
-            texts.push(text);
-          }
-        }
-      });
-    } else {
-      texts.push(container.textContent.trim());
-    }
-    return texts.join('\n\n');
-  }
-
-  extractImages(element) {
-    const images = [];
-    const imgElements = element.querySelectorAll('img');
-    imgElements.forEach((img, index) => {
-      let src = img.src;
-      if (src && !src.startsWith('http') && !src.startsWith('//')) {
-        src = new URL(src, window.location.href).href;
-      }
-      if (src && src.startsWith('http')) {
-        images.push({ index: index, url: src, alt: img.alt || '', title: img.title || '' });
-      }
-    });
-    return images;
-  }
-
-  extractStyles(element) {
-    const style = window.getComputedStyle(element);
-    return {
-      fontFamily: style.fontFamily, fontSize: style.fontSize, lineHeight: style.lineHeight,
-      color: style.color, textAlign: style.textAlign, marginTop: style.marginTop,
-      marginBottom: style.marginBottom, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom
-    };
-  }
-}
-
-// ---------- DeepSeek 翻译器 ----------
-class DeepSeekTranslator {
-  constructor(apiKey) {
-    this.apiKey = apiKey;
-    this.baseUrl = 'https://api.deepseek.com';
-    this.model = 'deepseek-v4-flash';
-  }
-
-  async translate(text, targetLang, onChunk, onComplete, onError) {
-    try {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
-        },
-        body: JSON.stringify({
-          model: this.model,
-          messages: this.buildMessages(text, targetLang),
-          stream: true
-        })
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.error?.message || `API 请求失败: ${response.status}`);
-      }
-
-      await this.processStream(response, onChunk, onComplete);
-    } catch (error) {
-      console.error('翻译错误:', error);
-      onError(error.message || '翻译失败');
-    }
-  }
-
-  buildMessages(text, targetLang) {
-    return [
-      {
-        role: 'system',
-        content: `你是一位专业的翻译专家，擅长将文章翻译成流畅自然的${targetLang}。请保持原文的格式和结构，包括标题、段落、列表、代码块等。使用 Markdown 格式输出翻译结果。图片不需要翻译，保持原文格式。`
-      },
-      {
-        role: 'user',
-        content: `请将以下文章翻译成${targetLang}，保持原有的格式和结构，使用 Markdown 格式输出：\n\n${text}`
-      }
-    ];
-  }
-
-  async processStream(response, onChunk, onComplete) {
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let fullContent = '';
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          if (buffer.trim()) {
-            const chunk = this.parseLine(buffer);
-            if (chunk) {
-              fullContent += chunk;
-              onChunk(chunk, fullContent);
-            }
-          }
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6).trim();
-            if (data === '[DONE]') {
-              onComplete(fullContent);
-              return;
-            }
-            try {
-              const parsed = JSON.parse(data);
-              const content = parsed.choices?.[0]?.delta?.content;
-              if (content) {
-                fullContent += content;
-                onChunk(content, fullContent);
-              }
-            } catch (e) {}
-          }
-        }
-      }
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  parseLine(line) {
-    if (!line.startsWith('data: ')) return null;
-    const data = line.slice(6).trim();
-    if (data === '[DONE]') return null;
-    try {
-      const parsed = JSON.parse(data);
-      return parsed.choices?.[0]?.delta?.content || null;
-    } catch (e) {
-      return null;
-    }
-  }
-}
-
-// ============================================
 // 内容脚本主体
 // ============================================
 
@@ -387,6 +14,26 @@ let currentTargetLang = null;
 let lastRenderTime = 0;
 const RENDER_INTERVAL = 100; // 每 100ms 最多渲染一次
 let contentScriptInitialized = false;
+let selectionButton = null;
+let selectionPopover = null;
+let currentSelectionText = '';
+let currentSelectionRect = null;
+let currentSelectionTranslation = '';
+let selectionTranslateAbortId = 0;
+let selectionHideTimer = null;
+let currentSourceContent = '';
+let currentDisplayMode = 'panel';
+let currentMarkdownMode = 'translated';
+let currentBilingualBlocks = [];
+let bilingualTranslateRunId = 0;
+let pageTranslateController = null;
+let selectionTranslateController = null;
+let bilingualTranslateController = null;
+let lastFileInfoText = '';
+let selectionShowTimer = null;
+const SELECTION_SHOW_DELAY = 400;
+const BILINGUAL_BATCH_SIZE = 8;
+const BILINGUAL_MAX_BLOCKS = 200;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initContentScript, { once: true });
@@ -398,6 +45,8 @@ if (document.readyState === 'loading') {
 function initContentScript() {
   if (contentScriptInitialized) return;
   contentScriptInitialized = true;
+
+  setupSelectionTranslate();
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.action) {
@@ -414,11 +63,405 @@ function initContentScript() {
         handleClosePanel();
         sendResponse({ success: true });
         break;
+      case 'closeTranslateUI':
+        closeTranslateUI();
+        sendResponse({ success: true });
+        break;
+      case 'translateSelection':
+        handleTranslateSelectionMessage(message, sendResponse);
+        break;
+      case 'translateCurrentPage':
+        handleTranslateCurrentPage(sendResponse);
+        break;
+      case 'downloadMarkdown':
+        sendResponse({ success: handleDownload() });
+        break;
+      case 'renderBilingual':
+        renderBilingualContent().then(result => sendResponse(result));
+        return true;
+      case 'restoreOriginal':
+        restoreOriginalContent();
+        sendResponse({ success: true });
+        break;
       default:
         sendResponse({ success: false, error: 'Unknown action' });
     }
     return true;
   });
+}
+
+function setupSelectionTranslate() {
+  document.addEventListener('mouseup', () => {
+    window.setTimeout(updateSelectionButton, 20);
+  });
+
+  document.addEventListener('keyup', () => {
+    window.setTimeout(updateSelectionButton, 20);
+  });
+
+  document.addEventListener('selectionchange', () => {
+    if (selectionHideTimer) clearTimeout(selectionHideTimer);
+    selectionHideTimer = window.setTimeout(updateSelectionButton, 120);
+  });
+
+  document.addEventListener('scroll', () => {
+    hideSelectionButton();
+  }, true);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeTranslateUI();
+    }
+  });
+}
+
+async function updateSelectionButton() {
+  const settings = await getSettings();
+  if (settings.selectionTranslateEnabled === false) {
+    hideSelectionButton();
+    return;
+  }
+  if (isSiteDisabled(settings.disabledSites || [])) {
+    hideSelectionButton();
+    return;
+  }
+
+  const selectionInfo = getCurrentSelectionInfo();
+  if (!selectionInfo) {
+    hideSelectionButton();
+    return;
+  }
+
+  currentSelectionText = selectionInfo.text;
+  currentSelectionRect = selectionInfo.rect;
+  showSelectionButton(selectionInfo.rect);
+}
+
+function isSiteDisabled(disabledSites) {
+  const hostname = location.hostname;
+  return disabledSites.some(site => hostname === site || hostname.endsWith(`.${site}`));
+}
+
+async function debugLog(...args) {
+  const settings = await getSettings();
+  if (settings.debugLoggingEnabled) {
+    console.debug('[AI Translate]', ...args);
+  }
+}
+
+function getCurrentSelectionInfo() {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+
+  const text = selection.toString().trim();
+  if (text.length < 2 || text.length > 5000) return null;
+
+  const range = selection.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+
+  return { text, rect };
+}
+
+function showSelectionButton(rect) {
+  if (isTouchLikeDevice()) return;
+
+  if (!selectionButton) {
+    selectionButton = document.createElement('button');
+    selectionButton.id = 'ai-translate-selection-button';
+    selectionButton.type = 'button';
+    selectionButton.textContent = '译';
+    selectionButton.title = '翻译选中文本';
+    selectionButton.addEventListener('mousedown', event => event.preventDefault());
+    selectionButton.addEventListener('click', () => {
+      if (currentSelectionText) {
+        startSelectionTranslate(currentSelectionText, currentSelectionRect);
+      }
+    });
+    document.body.appendChild(selectionButton);
+  }
+
+  const buttonSize = 34;
+  const top = rect.top > buttonSize + 8
+    ? window.scrollY + rect.top - buttonSize - 8
+    : window.scrollY + rect.bottom + 8;
+  const left = Math.min(
+    window.scrollX + rect.right + 8,
+    window.scrollX + document.documentElement.clientWidth - buttonSize - 12
+  );
+
+  const targetTop = `${top}px`;
+  const targetLeft = `${Math.max(window.scrollX + 12, left)}px`;
+
+  // Collision detection: check if button would overlap with fixed/absolute elements
+  if (wouldCollide(top, Math.max(window.scrollX + 12, left), buttonSize)) {
+    hideSelectionButton();
+    return;
+  }
+
+  selectionButton.style.top = targetTop;
+  selectionButton.style.left = targetLeft;
+
+  // Delayed show to avoid flickering
+  if (selectionShowTimer) clearTimeout(selectionShowTimer);
+  selectionButton.style.display = 'none';
+  selectionShowTimer = window.setTimeout(() => {
+    selectionButton.style.display = 'flex';
+  }, SELECTION_SHOW_DELAY);
+}
+
+function wouldCollide(top, left, size) {
+  const testEl = document.createElement('div');
+  testEl.style.cssText = `position:absolute;top:${top}px;left:${left}px;width:${size}px;height:${size}px;pointer-events:none;visibility:hidden;`;
+  document.body.appendChild(testEl);
+  const rect = testEl.getBoundingClientRect();
+  document.body.removeChild(testEl);
+
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const elementsAtPoint = document.elementsFromPoint(centerX, centerY);
+
+  for (const el of elementsAtPoint) {
+    if (el === selectionButton || el === document.documentElement || el === document.body) continue;
+    const style = getComputedStyle(el);
+    if ((style.position === 'fixed' || style.position === 'absolute') && style.zIndex !== 'auto' && parseInt(style.zIndex) > 100) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isTouchLikeDevice() {
+  return window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+}
+
+function hideSelectionButton() {
+  if (selectionShowTimer) {
+    clearTimeout(selectionShowTimer);
+    selectionShowTimer = null;
+  }
+  if (selectionButton) {
+    selectionButton.style.display = 'none';
+  }
+}
+
+async function handleTranslateSelectionMessage(message, sendResponse) {
+  const text = (message.text || currentSelectionText || window.getSelection()?.toString() || '').trim();
+  if (!text) {
+    showSelectionError('请先选中要翻译的文本');
+    sendResponse({ success: false, error: '请先选中要翻译的文本' });
+    return;
+  }
+
+  await startSelectionTranslate(text, currentSelectionRect);
+  sendResponse({ success: true });
+}
+
+async function handleTranslateCurrentPage(sendResponse) {
+  try {
+    const settings = await getSettings();
+    if (!settings.apiKey) {
+      showSelectionError('请先在设置页配置 API Key');
+      sendResponse({ success: false, error: '请先配置 API Key' });
+      return;
+    }
+
+    const extractor = new ContentExtractor();
+    const result = extractor.extract(document);
+    if (!result.success) {
+      showSelectionError('当前页面无法提取正文内容');
+      sendResponse({ success: false, error: result.error });
+      return;
+    }
+
+    await handleStartTranslate({
+      content: result.data,
+      targetLang: settings.targetLang || '中文',
+      apiKey: settings.apiKey,
+      displayMode: settings.defaultDisplayMode || 'panel'
+    }, sendResponse);
+  } catch (error) {
+    showSelectionError(error.message || '翻译当前页面失败');
+    sendResponse({ success: false, error: error.message || '翻译当前页面失败' });
+  }
+}
+
+async function startSelectionTranslate(text, rect) {
+  const settings = await getSettings();
+  if (!settings.apiKey) {
+    showSelectionError('请先在设置页配置 API Key');
+    return;
+  }
+
+  hideSelectionButton();
+  currentSelectionText = text;
+  currentSelectionTranslation = '';
+  const translateId = ++selectionTranslateAbortId;
+  abortSelectionTranslate();
+  selectionTranslateController = new AbortController();
+  const targetLang = settings.targetLang || '中文';
+  const popover = createSelectionPopover(rect);
+  setSelectionPopoverState('translating', '正在翻译...');
+  updateSelectionSource(text, targetLang);
+  updateSelectionResult('', true);
+
+  const translator = new DeepSeekTranslator(settings.apiKey);
+  await translator.translate(
+    text,
+    targetLang,
+    (chunk, fullContent) => {
+      if (translateId !== selectionTranslateAbortId) return;
+      currentSelectionTranslation = fullContent;
+      updateSelectionResult(fullContent, true);
+    },
+    (finalContent) => {
+      if (translateId !== selectionTranslateAbortId) return;
+      currentSelectionTranslation = finalContent;
+      updateSelectionResult(finalContent, false);
+      setSelectionPopoverState('completed', '翻译完成');
+    },
+    (errorMessage) => {
+      if (translateId !== selectionTranslateAbortId) return;
+      updateSelectionResult(errorMessage, false, true);
+      setSelectionPopoverState('error', errorMessage);
+    },
+    { signal: selectionTranslateController.signal }
+  );
+
+  return popover;
+}
+
+function createSelectionPopover(rect) {
+  if (!selectionPopover) {
+    selectionPopover = document.createElement('div');
+    selectionPopover.id = 'ai-translate-selection-popover';
+    selectionPopover.innerHTML = `
+      <div class="selection-popover-header">
+        <div>
+          <strong>AI 翻译</strong>
+          <span id="ai-translate-selection-lang">→ 中文</span>
+        </div>
+        <button type="button" id="ai-translate-selection-close" title="关闭">✕</button>
+      </div>
+      <div class="selection-source" id="ai-translate-selection-source"></div>
+      <div class="selection-status" id="ai-translate-selection-status">就绪</div>
+      <div class="selection-result" id="ai-translate-selection-result"></div>
+      <div class="selection-actions">
+        <button type="button" id="ai-translate-selection-copy" disabled>复制译文</button>
+        <button type="button" id="ai-translate-selection-retry">重试</button>
+      </div>
+    `;
+    document.body.appendChild(selectionPopover);
+
+    document.getElementById('ai-translate-selection-close').addEventListener('click', closeSelectionPopover);
+    document.getElementById('ai-translate-selection-copy').addEventListener('click', () => {
+      copyText(currentSelectionTranslation, 'ai-translate-selection-status');
+    });
+    document.getElementById('ai-translate-selection-retry').addEventListener('click', () => {
+      if (currentSelectionText) {
+        startSelectionTranslate(currentSelectionText, currentSelectionRect);
+      }
+    });
+  }
+
+  positionSelectionPopover(rect);
+  selectionPopover.style.display = 'block';
+  return selectionPopover;
+}
+
+function positionSelectionPopover(rect) {
+  const width = 380;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  const fallbackRect = rect || { top: viewportHeight / 2, left: viewportWidth / 2, width: 0, height: 0 };
+  const top = window.scrollY + Math.min(fallbackRect.bottom + 10, viewportHeight - 220);
+  const left = window.scrollX + Math.min(
+    Math.max(12, fallbackRect.left),
+    Math.max(12, viewportWidth - width - 12)
+  );
+
+  selectionPopover.style.top = `${Math.max(12, top)}px`;
+  selectionPopover.style.left = `${left}px`;
+}
+
+function updateSelectionSource(text, targetLang) {
+  const source = document.getElementById('ai-translate-selection-source');
+  const lang = document.getElementById('ai-translate-selection-lang');
+  if (source) {
+    source.textContent = text.length > 240 ? `${text.slice(0, 240)}...` : text;
+  }
+  if (lang) {
+    lang.textContent = `→ ${targetLang}`;
+  }
+}
+
+function updateSelectionResult(content, isStreaming, isError = false) {
+  const result = document.getElementById('ai-translate-selection-result');
+  const copyBtn = document.getElementById('ai-translate-selection-copy');
+  if (!result) return;
+
+  if (isError) {
+    result.textContent = content;
+    result.classList.add('error');
+  } else {
+    result.classList.remove('error');
+    result.innerHTML = MarkdownParser.parse(content || '');
+    if (isStreaming) {
+      result.insertAdjacentHTML('beforeend', '<span class="streaming-cursor">▊</span>');
+    }
+  }
+
+  if (copyBtn) {
+    copyBtn.disabled = !currentSelectionTranslation || isStreaming || isError;
+  }
+}
+
+function setSelectionPopoverState(state, message) {
+  const status = document.getElementById('ai-translate-selection-status');
+  const retryBtn = document.getElementById('ai-translate-selection-retry');
+  if (status) {
+    status.textContent = message;
+    status.className = `selection-status ${state}`;
+  }
+  if (retryBtn) {
+    retryBtn.disabled = state === 'translating';
+  }
+}
+
+function showSelectionError(message) {
+  createSelectionPopover(currentSelectionRect);
+  updateSelectionSource(currentSelectionText || '', '中文');
+  updateSelectionResult(message, false, true);
+  setSelectionPopoverState('error', message);
+}
+
+function closeSelectionPopover() {
+  selectionTranslateAbortId += 1;
+  abortSelectionTranslate();
+  if (selectionPopover) {
+    selectionPopover.style.display = 'none';
+  }
+}
+
+function abortSelectionTranslate() {
+  if (selectionTranslateController) {
+    selectionTranslateController.abort();
+    selectionTranslateController = null;
+  }
+}
+
+function abortPageTranslate() {
+  if (pageTranslateController) {
+    pageTranslateController.abort();
+    pageTranslateController = null;
+  }
+}
+
+function abortBilingualTranslate() {
+  if (bilingualTranslateController) {
+    bilingualTranslateController.abort();
+    bilingualTranslateController = null;
+  }
 }
 
 // 提取页面内容
@@ -427,6 +470,7 @@ async function handleExtractContent(sendResponse) {
     const extractor = new ContentExtractor();
     const result = extractor.extract(document);
     if (result.success) {
+      debugLog('内容提取成功', result.data.title, result.data.textLength);
       sendResponse({ success: true, data: result.data });
     } else {
       sendResponse({ success: false, error: result.error });
@@ -439,15 +483,31 @@ async function handleExtractContent(sendResponse) {
 
 // 开始翻译
 async function handleStartTranslate(message, sendResponse) {
-    const { content, targetLang, apiKey } = message;
+    const { content, targetLang, apiKey, displayMode } = message;
+    abortPageTranslate();
+    abortBilingualTranslate();
+    pageTranslateController = new AbortController();
     currentTranslateData = content;
     currentTargetLang = targetLang;
     currentTranslatedContent = null;
+    currentSourceContent = content.text || '';
+    currentDisplayMode = displayMode || 'panel';
+    currentBilingualBlocks = [];
+    bilingualTranslateRunId += 1;
+    const settings = await getSettings();
+    currentMarkdownMode = settings.markdownMode || 'translated';
     lastRenderTime = 0;
+    debugLog('开始页面翻译', content.title, content.textLength);
 
     try {
       await createTranslationPanel();
       updatePanelStatus('translating', '正在翻译...');
+      updateBackgroundTranslationState('translating', {
+        title: content.title,
+        targetLang,
+        progress: 0,
+        hasMarkdown: false
+      });
 
     const translator = new DeepSeekTranslator(apiKey);
     const panelBody = document.getElementById('ai-translate-panel-body');
@@ -479,14 +539,29 @@ async function handleStartTranslate(message, sendResponse) {
         renderStreamingContent(contentContainer, fullContent, content.images);
         const progress = Math.min(Math.round((currentContent.length / content.text.length) * 100), 99);
         chrome.runtime.sendMessage({ action: 'translateStatus', status: 'streaming', progress: progress });
+        updateBackgroundTranslationState('translating', {
+          title: content.title,
+          targetLang,
+          progress,
+          hasMarkdown: false
+        });
       },
       (finalContent) => {
         fullContent = finalContent;
         currentTranslatedContent = fullContent;
         renderCompleteContent(contentContainer, fullContent, content.images);
+        if (currentDisplayMode === 'bilingual') {
+          renderBilingualContent();
+        }
         updatePanelStatus('completed', '翻译完成');
         enableDownloadButton(fullContent, content.title);
         chrome.runtime.sendMessage({ action: 'translateStatus', status: 'completed' });
+        updateBackgroundTranslationState('completed', {
+          title: content.title,
+          targetLang,
+          progress: 100,
+          hasMarkdown: true
+        });
       },
       (errorMessage) => {
         contentContainer.innerHTML = `
@@ -497,7 +572,14 @@ async function handleStartTranslate(message, sendResponse) {
         `;
         updatePanelStatus('error', errorMessage);
         chrome.runtime.sendMessage({ action: 'translateStatus', status: 'error', error: errorMessage });
-      }
+        updateBackgroundTranslationState('error', {
+          title: content.title,
+          targetLang,
+          error: errorMessage,
+          hasMarkdown: false
+        });
+      },
+      { signal: pageTranslateController.signal }
     );
 
     sendResponse({ success: true });
@@ -526,7 +608,8 @@ async function handleRetryTranslate(sendResponse) {
     await handleStartTranslate({
       content: currentTranslateData,
       targetLang: currentTargetLang,
-      apiKey
+      apiKey,
+      displayMode: currentDisplayMode
     }, sendResponse || (() => {}));
   } catch (error) {
     sendResponse?.({ success: false, error: error.message || '重试失败' });
@@ -558,6 +641,8 @@ async function createTranslationPanel() {
       </div>
       <div class="panel-header-right">
         <button class="panel-btn" id="ai-translate-retry" title="重新翻译">↻</button>
+        <button class="panel-btn" id="ai-translate-bilingual" title="网页内双语">双</button>
+        <button class="panel-btn" id="ai-translate-restore" title="恢复原文">原</button>
         <button class="panel-btn" id="ai-translate-close" title="关闭">✕</button>
       </div>
     </div>
@@ -568,6 +653,10 @@ async function createTranslationPanel() {
       </div>
     </div>
     <div class="panel-footer">
+      <button class="copy-btn" id="ai-translate-copy" disabled>
+        <span>📋</span>
+        <span>复制译文</span>
+      </button>
       <button class="download-btn" id="ai-translate-download" disabled>
         <span>📥</span>
         <span>下载 Markdown</span>
@@ -584,7 +673,14 @@ async function createTranslationPanel() {
   document.getElementById('ai-translate-retry').addEventListener('click', () => {
     handleRetryTranslate();
   });
+  document.getElementById('ai-translate-bilingual').addEventListener('click', () => {
+    renderBilingualContent();
+  });
+  document.getElementById('ai-translate-restore').addEventListener('click', restoreOriginalContent);
   document.getElementById('ai-translate-close').addEventListener('click', handleClosePanel);
+  document.getElementById('ai-translate-copy').addEventListener('click', () => {
+    copyText(currentTranslatedContent, 'ai-translate-filename');
+  });
   document.getElementById('ai-translate-download').addEventListener('click', handleDownload);
 
   requestAnimationFrame(() => {
@@ -594,6 +690,7 @@ async function createTranslationPanel() {
 
 // 关闭面板
 function handleClosePanel() {
+  abortPageTranslate();
   const panel = document.getElementById('ai-translate-panel');
   if (panel) {
     panel.classList.remove('visible');
@@ -603,10 +700,233 @@ function handleClosePanel() {
   }
 }
 
+function closeTranslateUI() {
+  closeSelectionPopover();
+  hideSelectionButton();
+  abortPageTranslate();
+  abortBilingualTranslate();
+  restoreOriginalContent();
+  handleClosePanel();
+  updateBackgroundTranslationState('idle', { hasMarkdown: !!currentTranslatedContent });
+}
+
+function getTranslatableBlocks() {
+  const extractor = new ContentExtractor();
+  const content = extractor.findContent(document);
+  if (!content) return [];
+
+  return Array.from(content.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th, dd, dt, figcaption, summary'))
+    .filter(node => !node.closest('[data-ai-translate-bilingual="true"]'))
+    .filter(node => {
+      const text = node.textContent.trim();
+      if (text.length < 2) return false;
+      // Skip nodes that are just containers for other translatable children
+      const translatableChildren = node.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th, dd, dt, figcaption, summary');
+      if (translatableChildren.length > 0) return false;
+      return true;
+    })
+    .map((node, index) => {
+      return {
+        id: `block-${Date.now()}-${index}`,
+        node,
+        source: getBlockSourceMarkdown(extractor, node),
+        translated: ''
+      };
+    })
+    .filter(block => block.source.length >= 2)
+    .slice(0, BILINGUAL_MAX_BLOCKS);
+}
+
+function normalizeBlockText(text = '') {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function getBlockSourceMarkdown(extractor, node) {
+  const source = extractor.extractMarkdownText(node).replace(/\s+/g, ' ').trim();
+  return source || normalizeBlockText(node.textContent);
+}
+
+async function renderBilingualContent() {
+  restoreOriginalContent();
+  const blocks = getTranslatableBlocks();
+  if (blocks.length === 0) {
+    showSelectionError('当前页面无法渲染双语内容');
+    return { success: false, error: '当前页面无法渲染双语内容' };
+  }
+
+  const settings = await getSettings();
+  if (!settings.apiKey) {
+    showSelectionError('请先在设置页配置 API Key');
+    return { success: false, error: '请先配置 API Key' };
+  }
+
+  const runId = ++bilingualTranslateRunId;
+  abortBilingualTranslate();
+  bilingualTranslateController = new AbortController();
+  currentBilingualBlocks = blocks;
+  updateBilingualButtonState(true);
+
+  try {
+    const translator = new DeepSeekTranslator(settings.apiKey);
+    for (let index = 0; index < blocks.length; index += BILINGUAL_BATCH_SIZE) {
+      if (runId !== bilingualTranslateRunId) {
+        return { success: false, error: '双语翻译已取消' };
+      }
+
+      const batch = blocks.slice(index, index + BILINGUAL_BATCH_SIZE);
+      batch.forEach(block => insertBilingualBlock(block, '正在翻译...'));
+      const translatedMap = await translateBlockBatch(
+        translator,
+        batch,
+        currentTargetLang || settings.targetLang || '中文',
+        bilingualTranslateController.signal
+      );
+
+      batch.forEach(block => {
+        block.translated = translatedMap.get(block.id) || '';
+        updateBilingualBlock(block, block.translated || '翻译为空');
+      });
+      updateBackgroundTranslationState('bilingual', {
+        title: currentTranslateData?.title,
+        targetLang: currentTargetLang || settings.targetLang || '中文',
+        progress: Math.min(100, Math.round(((index + batch.length) / blocks.length) * 100)),
+        hasMarkdown: !!currentTranslatedContent
+      });
+    }
+
+    return { success: true, blocks: currentBilingualBlocks.length };
+  } catch (error) {
+    showSelectionError(error.message || '双语翻译失败');
+    return { success: false, error: error.message || '双语翻译失败' };
+  } finally {
+    if (runId === bilingualTranslateRunId) {
+      updateBilingualButtonState(false);
+    }
+  }
+}
+
+function translateBlock(translator, source, targetLang) {
+  return translateText(translator, source, targetLang, bilingualTranslateController?.signal);
+}
+
+async function translateBlockBatch(translator, blocks, targetLang, signal) {
+  try {
+    const content = await translateText(
+      translator,
+      '',
+      targetLang,
+      signal,
+      { messages: translator.buildBatchMessages(blocks, targetLang) }
+    );
+    const parsed = parseTranslatedBatch(content);
+    if (parsed.size > 0) return parsed;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    console.warn('批量双语翻译失败，回退逐段翻译:', error.message);
+  }
+
+  const fallback = new Map();
+  for (const block of blocks) {
+    const translated = await translateText(translator, block.source, targetLang, signal);
+    fallback.set(block.id, translated);
+  }
+  return fallback;
+}
+
+function translateText(translator, text, targetLang, signal, options = {}) {
+  return new Promise((resolve, reject) => {
+    let finalText = '';
+    translator.translate(
+      text,
+      targetLang,
+      (chunk, currentContent) => {
+        finalText = currentContent;
+      },
+      (completedText) => {
+        resolve((completedText || finalText).trim());
+      },
+      (errorMessage) => {
+        reject(new Error(errorMessage || '翻译失败'));
+      },
+      { ...options, signal }
+    );
+  });
+}
+
+function parseTranslatedBatch(content) {
+  const map = new Map();
+  const jsonText = extractJsonArray(content);
+  if (!jsonText) return map;
+
+  try {
+    const items = JSON.parse(jsonText);
+    if (!Array.isArray(items)) return map;
+    items.forEach(item => {
+      if (item?.id && item.translated) {
+        map.set(String(item.id), String(item.translated).trim());
+      }
+    });
+  } catch (error) {
+    console.warn('批量译文 JSON 解析失败:', error.message);
+  }
+  return map;
+}
+
+function extractJsonArray(content = '') {
+  const trimmed = content.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+  const start = trimmed.indexOf('[');
+  const end = trimmed.lastIndexOf(']');
+  if (start === -1 || end === -1 || end <= start) return '';
+  return trimmed.slice(start, end + 1);
+}
+
+function insertBilingualBlock(block, content) {
+  if (!block?.node) return null;
+  let wrapper = document.querySelector(`[data-ai-translate-block-id="${block.id}"]`);
+  if (!wrapper) {
+    wrapper = document.createElement('div');
+    wrapper.className = 'ai-translate-bilingual-block';
+    applyBilingualStyleClass(wrapper);
+    wrapper.dataset.aiTranslateBilingual = 'true';
+    wrapper.dataset.aiTranslateBlockId = block.id;
+    block.node.insertAdjacentElement('afterend', wrapper);
+  }
+  wrapper.innerHTML = MarkdownParser.parse(content);
+  return wrapper;
+}
+
+function applyBilingualStyleClass(wrapper) {
+  getSettings().then(settings => {
+    wrapper.classList.toggle('ai-translate-bilingual-block-highlight', settings.bilingualStyle === 'highlight');
+  });
+}
+
+function updateBilingualBlock(block, translated) {
+  insertBilingualBlock(block, translated || '翻译为空');
+}
+
+function updateBilingualButtonState(isTranslating) {
+  const btn = document.getElementById('ai-translate-bilingual');
+  if (!btn) return;
+  btn.disabled = isTranslating;
+  btn.textContent = isTranslating ? '译' : '双';
+  btn.title = isTranslating ? '正在渲染网页内双语' : '网页内双语';
+}
+
+function restoreOriginalContent() {
+  bilingualTranslateRunId += 1;
+  abortBilingualTranslate();
+  document.querySelectorAll('[data-ai-translate-bilingual="true"]').forEach(node => {
+    node.remove();
+  });
+  updateBilingualButtonState(false);
+}
+
 // 更新面板状态
 function updatePanelStatus(status, text) {
   const progressBar = document.getElementById('ai-translate-progress');
   const downloadBtn = document.getElementById('ai-translate-download');
+  const copyBtn = document.getElementById('ai-translate-copy');
   const retryBtn = document.getElementById('ai-translate-retry');
 
   if (progressBar) {
@@ -614,6 +934,9 @@ function updatePanelStatus(status, text) {
   }
   if (downloadBtn) {
     downloadBtn.disabled = status !== 'completed';
+  }
+  if (copyBtn) {
+    copyBtn.disabled = status !== 'completed';
   }
   if (retryBtn) {
     retryBtn.disabled = status === 'translating';
@@ -628,10 +951,70 @@ function enableDownloadButton(content, title) {
   if (downloadBtn) {
     downloadBtn.disabled = false;
   }
+  const copyBtn = document.getElementById('ai-translate-copy');
+  if (copyBtn) {
+    copyBtn.disabled = false;
+  }
   if (fileInfo) {
     const fileName = generateFileName(title);
     fileInfo.textContent = `文件将保存为: ${fileName}`;
   }
+}
+
+async function getSettings() {
+  const result = await chrome.storage.local.get(['settings']);
+  return result.settings || {};
+}
+
+function updateBackgroundTranslationState(status, data = {}) {
+  chrome.runtime.sendMessage({
+    action: 'updateTranslationState',
+    state: {
+      status,
+      url: location.href,
+      updatedAt: Date.now(),
+      ...data
+    }
+  }).catch?.(() => {});
+}
+
+async function copyText(text, statusElementId) {
+  const statusEl = statusElementId ? document.getElementById(statusElementId) : null;
+  const previousText = statusEl?.textContent || '';
+  if (!text) {
+    if (statusEl) statusEl.textContent = '暂无可复制内容';
+    restoreStatusText(statusEl, previousText);
+    return false;
+  }
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+    if (statusEl) statusEl.textContent = '已复制译文';
+    restoreStatusText(statusEl, previousText);
+    return true;
+  } catch (error) {
+    if (statusEl) statusEl.textContent = '复制失败，请手动选择复制';
+    restoreStatusText(statusEl, previousText);
+    return false;
+  }
+}
+
+function restoreStatusText(element, text) {
+  if (!element || !text) return;
+  window.setTimeout(() => {
+    element.textContent = text;
+  }, 2000);
 }
 
 function applyOriginalStyles(element, styles = {}) {
@@ -654,11 +1037,25 @@ function applyOriginalStyles(element, styles = {}) {
 
 // 处理下载
 function handleDownload() {
-  if (!currentTranslatedContent) return;
+  if (!currentTranslatedContent) {
+    showSelectionError('请先完成页面翻译，再下载 Markdown');
+    updateBackgroundTranslationState('idle', { hasMarkdown: false });
+    return false;
+  }
 
   const images = currentTranslateData?.images || [];
   const title = currentTranslateData?.title || 'untitled';
-  const markdown = MarkdownParser.prepareDownload(currentTranslatedContent, images);
+  const markdown = currentMarkdownMode === 'bilingual'
+    ? MarkdownParser.prepareBilingualDownload({
+        title,
+        url: location.href,
+        targetLang: currentTargetLang,
+        source: currentSourceContent,
+        translated: currentTranslatedContent,
+        blocks: currentBilingualBlocks,
+        images
+      })
+    : MarkdownParser.prepareDownload(currentTranslatedContent, images);
   const fileName = generateFileName(title);
 
   const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
@@ -672,6 +1069,8 @@ function handleDownload() {
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1000);
+
+  return true;
 }
 
 // 流式渲染内容（带节流）

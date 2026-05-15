@@ -18,11 +18,32 @@ async function loadSettings() {
   if (settings.targetLang) {
     document.getElementById('defaultLang').value = settings.targetLang;
   }
+  document.getElementById('customTargetLang').value = settings.customTargetLang || '';
 
   // 填充面板宽度
   if (settings.panelWidth) {
     document.getElementById('panelWidth').value = settings.panelWidth;
   }
+
+  if (settings.defaultDisplayMode) {
+    document.getElementById('defaultDisplayMode').value = settings.defaultDisplayMode;
+  }
+
+  if (settings.markdownMode) {
+    document.getElementById('markdownMode').value = settings.markdownMode;
+  }
+
+  if (settings.bilingualStyle) {
+    document.getElementById('bilingualStyle').value = settings.bilingualStyle;
+  }
+
+  if (settings.longTextConfirmThreshold !== undefined) {
+    document.getElementById('longTextConfirmThreshold').value = String(settings.longTextConfirmThreshold);
+  }
+
+  document.getElementById('disabledSites').value = (settings.disabledSites || []).join('\n');
+  document.getElementById('selectionTranslateEnabled').checked = settings.selectionTranslateEnabled !== false;
+  document.getElementById('debugLoggingEnabled').checked = settings.debugLoggingEnabled === true;
 }
 
 // 设置事件监听
@@ -49,6 +70,15 @@ function setupEventListeners() {
 
   // 保存设置
   document.getElementById('saveSettings').addEventListener('click', saveSettings);
+
+  // 快捷键设置链接
+  const shortcutLink = document.getElementById('shortcutLink');
+  if (shortcutLink) {
+    shortcutLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      chrome.tabs?.create({ url: 'chrome://extensions/shortcuts' });
+    });
+  }
 }
 
 // 保存 API Key
@@ -130,7 +160,18 @@ async function deleteApiKey() {
 // 保存翻译设置
 async function saveSettings() {
   const targetLang = document.getElementById('defaultLang').value;
+  const customTargetLang = document.getElementById('customTargetLang').value.trim();
   const panelWidth = document.getElementById('panelWidth').value;
+  const defaultDisplayMode = document.getElementById('defaultDisplayMode').value;
+  const markdownMode = document.getElementById('markdownMode').value;
+  const bilingualStyle = document.getElementById('bilingualStyle').value;
+  const longTextConfirmThreshold = Number(document.getElementById('longTextConfirmThreshold').value);
+  const disabledSites = document.getElementById('disabledSites').value
+    .split('\n')
+    .map(item => item.trim())
+    .filter(Boolean);
+  const selectionTranslateEnabled = document.getElementById('selectionTranslateEnabled').checked;
+  const debugLoggingEnabled = document.getElementById('debugLoggingEnabled').checked;
   const statusEl = document.getElementById('settingsStatus');
   const btn = document.getElementById('saveSettings');
 
@@ -145,7 +186,15 @@ async function saveSettings() {
 
     // 更新设置
     settings.targetLang = targetLang;
+    settings.customTargetLang = customTargetLang;
     settings.panelWidth = panelWidth;
+    settings.defaultDisplayMode = defaultDisplayMode;
+    settings.markdownMode = markdownMode;
+    settings.bilingualStyle = bilingualStyle;
+    settings.longTextConfirmThreshold = longTextConfirmThreshold;
+    settings.disabledSites = disabledSites;
+    settings.selectionTranslateEnabled = selectionTranslateEnabled;
+    settings.debugLoggingEnabled = debugLoggingEnabled;
 
     // 保存设置
     await chrome.storage.local.set({ settings });
