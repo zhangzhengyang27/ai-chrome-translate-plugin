@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Translate - 设置页面</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      width: 480px;
+      min-height: 500px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      color: #333;
+      background: #f0f2f5;
+    }
+
+    /* 标题栏 */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 24px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .header-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .header p {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+    }
+
+    /* 内容区 */
+    .content {
+      padding: 24px;
+    }
+
+    /* 卡片 */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 表单组 */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+    .form-group input[type="text"],
+    .form-group input[type="password"],
+    .form-group select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      transition: all 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .form-group input::placeholder {
+      color: #9ca3af;
+    }
+
+    /* API Key 输入框 */
+    .api-key-wrapper {
+      position: relative;
+    }
+    .api-key-wrapper input {
+      padding-right: 44px;
+    }
+    .toggle-visibility {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+    .toggle-visibility:hover {
+      opacity: 1;
+    }
+
+    /* 帮助文本 */
+    .help-text {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+    .help-text a {
+      color: #2563eb;
+      text-decoration: none;
+    }
+    .help-text a:hover {
+      text-decoration: underline;
+    }
+
+    /* 保存按钮 */
+    .save-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .save-btn.primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+    .save-btn.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    .save-btn.success {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+    }
+    .save-btn:disabled {
+      background: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* 状态消息 */
+    .status-msg {
+      margin-top: 12px;
+      font-size: 13px;
+      text-align: center;
+      padding: 8px;
+      border-radius: 6px;
+      display: none;
+    }
+    .status-msg.show {
+      display: block;
+    }
+    .status-msg.success {
+      background: #dcfce7;
+      color: #16a34a;
+    }
+    .status-msg.error {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    /* 说明卡片 */
+    .info-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .info-card .title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e40af;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .info-card ul {
+      list-style: none;
+      font-size: 12px;
+      color: #3b82f6;
+    }
+    .info-card li {
+      margin-bottom: 4px;
+      padding-left: 12px;
+      position: relative;
+    }
+    .info-card li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+    }
+
+    /* 分隔线 */
+    .divider {
+      height: 1px;
+      background: #e5e7eb;
+      margin: 20px 0;
+    }
+
+    /* 版本信息 */
+    .footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 标题栏 -->
+  <div class="header">
+    <div class="header-icon">⚙️</div>
+    <div>
+      <h1>设置</h1>
+      <p>配置 AI Translate 插件</p>
+    </div>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="content">
+
+    <!-- API 配置 -->
+    <div class="card">
+      <div class="card-title">
+        <span>🔑</span> API 配置
+      </div>
+
+      <div class="form-group">
+        <label for="apiKey">DeepSeek API Key</label>
+        <div class="api-key-wrapper">
+          <input type="password" id="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+          <button type="button" class="toggle-visibility" title="显示/隐藏">👁️</button>
+        </div>
+        <p class="help-text">
+          从 <a href="https://platform.deepseek.com/api_keys" target="_blank">DeepSeek 平台</a> 获取 API Key
+        </p>
+      </div>
+
+      <button class="save-btn primary" id="saveApiKey">
+        <span>💾</span>
+        <span>保存 API Key</span>
+      </button>
+      <div class="status-msg" id="apiStatus"></div>
+    </div>
+
+    <!-- 翻译设置 -->
+    <div class="card">
+      <div class="card-title">
+        <span>🌐</span> 翻译设置
+      </div>
+
+      <div class="form-group">
+        <label for="defaultLang">默认目标语言</label>
+        <select id="defaultLang">
+          <option value="zh" selected>中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="ru">Русский</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="panelWidth">翻译面板宽度</label>
+        <select id="panelWidth">
+          <option value="40">40%</option>
+          <option value="50" selected>50%</option>
+          <option value="60">60%</option>
+        </select>
+      </div>
+
+      <button class="save-btn primary" id="saveSettings">
+        <span>💾</span>
+        <span>保存设置</span>
+      </button>
+      <div class="status-msg" id="settingsStatus"></div>
+    </div>
+
+    <!-- 说明 -->
+    <div class="info-card">
+      <div class="title">
+        <span>ℹ️</span> 关于隐私
+      </div>
+      <ul>
+        <li>API Key 仅存储在本地浏览器中</li>
+        <li>不会上传到任何第三方服务器</li>
+        <li>翻译内容直接由 DeepSeek 处理</li>
+      </ul>
+    </div>
+
+    <!-- 版本信息 -->
+    <div class="footer">
+      AI Translate v1.0.0 · Powered by DeepSeek
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 以下是不同状态的示意图注释，可切换查看 -->
+  <!-- ========================================== -->
+
+  <!--
+  保存成功状态:
+  <button class="save-btn success" id="saveApiKey">
+    <span>✅</span>
+    <span>已保存</span>
+  </button>
+  <div class="status-msg show success" id="apiStatus">
+    ✓ API Key 保存成功
+  </div>
+  -->
+
+  <!--
+  保存失败状态:
+  <div class="form-group">
+    <label for="apiKey">DeepSeek API Key</label>
+    <div class="api-key-wrapper">
+      <input type="password" id="apiKey" placeholder="sk-xxxxxxxxxxxxxxxx" style="border-color: #dc2626;">
+      <button type="button" class="toggle-visibility">👁️</button>
+    </div>
+  </div>
+  <button class="save-btn primary" id="saveApiKey">
+    <span>💾</span>
+    <span>保存 API Key</span>
+  </button>
+  <div class="status-msg show error" id="apiStatus">
+    ✗ API Key 无效，请检查后重试
+  </div>
+  -->
+
+</body>
+</html>

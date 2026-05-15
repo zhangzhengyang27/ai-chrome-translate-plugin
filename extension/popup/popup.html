@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Translate</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <h1>🤖 AI Translate</h1>
+    <button class="settings-btn" id="settingsBtn" title="设置">⚙️</button>
+  </div>
+
+  <div class="content">
+    <!-- 无 API Key 状态 -->
+    <div class="no-content" id="noApiKey" style="display: none;">
+      <div class="icon">🔑</div>
+      <p>请先配置 API Key</p>
+      <p class="hint">点击右上角设置按钮进行配置</p>
+    </div>
+
+    <!-- 无内容状态 -->
+    <div class="no-content" id="noContent" style="display: none;">
+      <div class="icon">📄</div>
+      <p>无法提取页面内容</p>
+      <p class="hint">当前页面可能不支持翻译</p>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div id="mainContent">
+      <div class="preview">
+        <div class="preview-title" id="articleTitle">正在提取文章...</div>
+        <div class="preview-excerpt" id="articleExcerpt">请稍候...</div>
+        <div class="preview-meta" id="articleMeta"></div>
+      </div>
+
+      <div class="config">
+        <label for="targetLang">目标语言</label>
+        <select id="targetLang">
+          <option value="中文" selected>中文</option>
+          <option value="英文">英文</option>
+          <option value="日文">日文</option>
+          <option value="韩文">韩文</option>
+          <option value="法文">法文</option>
+          <option value="德文">德文</option>
+          <option value="西班牙文">西班牙文</option>
+        </select>
+      </div>
+
+      <button class="action-btn primary" id="translateBtn">
+        <span class="btn-icon">🚀</span>
+        <span class="btn-text">开始翻译</span>
+      </button>
+
+      <div class="status" id="status">
+        <span class="status-dot"></span>
+        <span class="status-text">就绪</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

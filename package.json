@@ -1,0 +1,21 @@
+{
+  "name": "ai-chrome-translate-plugin",
+  "version": "1.0.0",
+  "description": "基于 DeepSeek 的智能翻译插件",
+  "scripts": {
+    "dev": "echo 'Development mode - load extension from extension/ folder'",
+    "pack": "zip -r ai-translate.zip extension/",
+    "icons": "node scripts/generate-icons.js"
+  },
+  "keywords": [
+    "chrome-extension",
+    "translate",
+    "deepseek",
+    "markdown"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "sharp": "^0.34.5"
+  }
+}

@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Translate - UI 设计稿</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      min-height: 100vh;
+      padding: 40px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 40px;
+      font-size: 32px;
+      font-weight: 700;
+    }
+    h1 span {
+      color: #60a5fa;
+    }
+
+    .sections {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .section {
+      margin-bottom: 60px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: #60a5fa;
+      border-radius: 2px;
+    }
+
+    .screens {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .screen-wrapper {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .screen-label {
+      background: #2563eb;
+      color: #fff;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Popup 样式 */
+    .popup-mock {
+      width: 360px;
+      background: #fff;
+    }
+    .popup-mock .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #eee;
+      background: #fafafa;
+    }
+    .popup-mock .header h1 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin: 0;
+    }
+    .popup-mock .content {
+      padding: 16px;
+    }
+    .popup-mock .preview {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .popup-mock .preview-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #1a1a1a;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .popup-mock .preview-excerpt {
+      font-size: 12px;
+      color: #666;
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .popup-mock .preview-meta {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #999;
+    }
+    .popup-mock .config {
+      margin-bottom: 16px;
+    }
+    .popup-mock .config label {
+      display: block;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+    .popup-mock .config select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .popup-mock .action-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .popup-mock .action-btn.primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+    }
+    .popup-mock .action-btn.success {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: #fff;
+    }
+    .popup-mock .action-btn.disabled {
+      background: #e5e5e5;
+      color: #999;
+    }
+    .popup-mock .action-btn.loading {
+      background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 100%);
+    }
+    .popup-mock .action-btn.error {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    }
+    .popup-mock .status {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .popup-mock .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+    .popup-mock .status.error .status-dot {
+      background: #dc2626;
+    }
+    .popup-mock .loading-dots::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+    @keyframes dots {
+      0% { content: ''; }
+      25% { content: '.'; }
+      50% { content: '..'; }
+      75% { content: '...'; }
+    }
+
+    /* Options 样式 */
+    .options-mock {
+      width: 480px;
+      background: #fff;
+    }
+    .options-mock .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 24px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .options-mock .header-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .options-mock .header-text h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin: 0;
+      text-align: left;
+    }
+    .options-mock .header-text p {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+      text-align: left;
+    }
+    .options-mock .content {
+      padding: 20px;
+    }
+    .options-mock .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid #e5e7eb;
+    }
+    .options-mock .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 12px;
+    }
+    .options-mock .form-group {
+      margin-bottom: 12px;
+    }
+    .options-mock .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .options-mock .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .options-mock .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .options-mock .save-btn {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .options-mock .info-card {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .options-mock .info-card ul {
+      list-style: none;
+      font-size: 12px;
+      color: #3b82f6;
+    }
+    .options-mock .info-card li {
+      margin-bottom: 4px;
+      padding-left: 12px;
+      position: relative;
+    }
+    .options-mock .info-card li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+    }
+
+    /* Panel 样式 */
+    .panel-mock {
+      width: 700px;
+      display: flex;
+      background: #f5f5f5;
+    }
+    .panel-mock .original-page {
+      width: 50%;
+      padding: 30px;
+      background: #fff;
+      font-size: 14px;
+    }
+    .panel-mock .original-page h2 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: #1a1a1a;
+    }
+    .panel-mock .original-page p {
+      font-size: 13px;
+      line-height: 1.7;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    .panel-mock .original-label {
+      font-size: 10px;
+      color: #fff;
+      background: rgba(0,0,0,0.7);
+      padding: 4px 10px;
+      border-radius: 10px;
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    .panel-mock .translation-panel {
+      width: 50%;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -2px 0 16px rgba(0,0,0,0.1);
+    }
+    .panel-mock .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+    .panel-mock .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-mock .panel-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .panel-mock .panel-title-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .panel-mock .panel-lang {
+      font-size: 10px;
+      color: #666;
+      background: #e5e7eb;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .panel-mock .panel-close {
+      background: none;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      opacity: 0.5;
+    }
+    .panel-mock .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      font-family: Georgia, serif;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .panel-mock .translation-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #2563eb;
+    }
+    .panel-mock .translation-content p {
+      margin-bottom: 12px;
+      color: #333;
+    }
+    .panel-mock .streaming-cursor::after {
+      content: '▊';
+      animation: blink 0.8s infinite;
+      color: #2563eb;
+    }
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+    .panel-mock .panel-footer {
+      padding: 12px 16px;
+      border-top: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+    .panel-mock .download-btn {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .panel-mock .download-btn.disabled {
+      background: #d1d5db;
+      cursor: not-allowed;
+    }
+    .panel-mock .progress-bar {
+      height: 3px;
+      background: #e5e7eb;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .panel-mock .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+      width: 65%;
+    }
+    .panel-mock .file-info {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #6b7280;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sections">
+    <h1>AI Translate <span>UI 设计稿</span></h1>
+
+    <!-- Popup 弹窗页面 -->
+    <div class="section">
+      <div class="section-title">1. 弹窗页面 (popup.html)</div>
+      <div class="screens">
+
+        <!-- 状态1: 默认就绪 -->
+        <div class="screen-wrapper">
+          <div class="screen-label">默认状态 - 就绪</div>
+          <div class="popup-mock">
+            <div class="header">
+              <h1>🤖 AI Translate</h1>
+              <button style="background:none;border:none;font-size:18px;opacity:0.6;">⚙️</button>
+            </div>
+            <div class="content">
+              <div class="preview">
+                <div class="preview-title">Building Scalable Web Applications with Modern JavaScript Frameworks</div>
+                <div class="preview-excerpt">This comprehensive guide explores the best practices for building scalable web applications using modern JavaScript frameworks. We'll cover everything from component architecture...</div>
+                <div class="preview-meta">约 2,500 字 · 5 张图片</div>
+              </div>
+              <div class="config">
+                <label style="display:block;font-size:12px;color:#666;margin-bottom:6px;">目标语言</label>
+                <select>
+                  <option selected>中文</option>
+                  <option>English</option>
+                </select>
+              </div>
+              <button class="action-btn primary">
+                <span>🚀</span>
+                <span>开始翻译</span>
+              </button>
+              <div class="status">
+                <span class="status-dot"></span>
+                <span>就绪</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 状态2: 加载中 -->
+        <div class="screen-wrapper">
+          <div class="screen-label">状态2 - 翻译中</div>
+          <div class="popup-mock">
+            <div class="header">
+              <h1>🤖 AI Translate</h1>
+              <button style="background:none;border:none;font-size:18px;opacity:0.6;">⚙️</button>
+            </div>
+            <div class="content">
+              <div class="preview">
+                <div class="preview-title">Building Scalable Web Applications with Modern JavaScript Frameworks</div>
+                <div class="preview-excerpt">This comprehensive guide explores the best practices for building scalable web applications using modern JavaScript frameworks...</div>
+                <div class="preview-meta">约 2,500 字 · 5 张图片</div>
+              </div>
+              <div class="config">
+                <label style="display:block;font-size:12px;color:#666;margin-bottom:6px;">目标语言</label>
+                <select disabled>
+                  <option selected>中文</option>
+                </select>
+              </div>
+              <button class="action-btn loading" disabled>
+                <span>⏳</span>
+                <span>翻译中<span class="loading-dots"></span></span>
+              </button>
+              <div class="status">
+                <span class="status-dot" style="background:#f59e0b;"></span>
+                <span>正在翻译，请稍候...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 状态3: 完成 -->
+        <div class="screen-wrapper">
+          <div class="screen-label">状态3 - 翻译完成</div>
+          <div class="popup-mock">
+            <div class="header">
+              <h1>🤖 AI Translate</h1>
+              <button style="background:none;border:none;font-size:18px;opacity:0.6;">⚙️</button>
+            </div>
+            <div class="content">
+              <div class="preview">
+                <div class="preview-title">Building Scalable Web Applications with Modern JavaScript Frameworks</div>
+                <div class="preview-excerpt">This comprehensive guide explores the best practices for building scalable web applications using modern JavaScript frameworks...</div>
+                <div class="preview-meta">约 2,500 字 · 5 张图片</div>
+              </div>
+              <div class="config">
+                <label style="display:block;font-size:12px;color:#666;margin-bottom:6px;">目标语言</label>
+                <select>
+                  <option selected>中文</option>
+                </select>
+              </div>
+              <button class="action-btn success">
+                <span>✅</span>
+                <span>翻译完成</span>
+              </button>
+              <div class="status">
+                <span class="status-dot"></span>
+                <span>翻译完成，可在右侧查看译文</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 状态4: 错误 -->
+        <div class="screen-wrapper">
+          <div class="screen-label">状态4 - 错误提示</div>
+          <div class="popup-mock">
+            <div class="header">
+              <h1>🤖 AI Translate</h1>
+              <button style="background:none;border:none;font-size:18px;opacity:0.6;">⚙️</button>
+            </div>
+            <div class="content">
+              <div class="preview">
+                <div class="preview-title">Building Scalable Web Applications</div>
+                <div class="preview-excerpt">This comprehensive guide explores...</div>
+              </div>
+              <div class="config">
+                <label style="display:block;font-size:12px;color:#666;margin-bottom:6px;">目标语言</label>
+                <select>
+                  <option selected>中文</option>
+                </select>
+              </div>
+              <button class="action-btn error">
+                <span>🔄</span>
+                <span>重试</span>
+              </button>
+              <div class="status error">
+                <span class="status-dot"></span>
+                <span>翻译失败，请检查网络或 API 配置</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Options 设置页面 -->
+    <div class="section">
+      <div class="section-title">2. 设置页面 (options.html)</div>
+      <div class="screens">
+
+        <div class="screen-wrapper">
+          <div class="screen-label">设置页面</div>
+          <div class="options-mock">
+            <div class="header">
+              <div class="header-icon">⚙️</div>
+              <div class="header-text">
+                <h1>设置</h1>
+                <p>配置 AI Translate 插件</p>
+              </div>
+            </div>
+            <div class="content">
+              <div class="card">
+                <div class="card-title">🔑 API 配置</div>
+                <div class="form-group">
+                  <label>DeepSeek API Key</label>
+                  <input type="password" value="sk-xxxxxxxxxxxxxxxxxxxxxxxx" style="padding-right:40px;">
+                </div>
+                <button class="save-btn">
+                  <span>💾</span>
+                  <span>保存 API Key</span>
+                </button>
+              </div>
+              <div class="card">
+                <div class="card-title">🌐 翻译设置</div>
+                <div class="form-group">
+                  <label>默认目标语言</label>
+                  <select>
+                    <option selected>中文</option>
+                    <option>English</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>翻译面板宽度</label>
+                  <select>
+                    <option>40%</option>
+                    <option selected>50%</option>
+                    <option>60%</option>
+                  </select>
+                </div>
+                <button class="save-btn">
+                  <span>💾</span>
+                  <span>保存设置</span>
+                </button>
+              </div>
+              <div class="info-card">
+                <ul>
+                  <li>API Key 仅存储在本地浏览器中</li>
+                  <li>不会上传到任何第三方服务器</li>
+                  <li>翻译内容直接由 DeepSeek 处理</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Panel 翻译面板 -->
+    <div class="section">
+      <div class="section-title">3. 翻译面板 (右侧浮层面板)</div>
+      <div class="screens">
+
+        <div class="screen-wrapper">
+          <div class="screen-label">流式翻译中 - 右侧面板</div>
+          <div class="panel-mock">
+            <!-- 原网页区域 -->
+            <div class="original-page">
+              <span class="original-label">📄 原网页</span>
+              <h2>Building Scalable Web Applications with Modern JavaScript Frameworks</h2>
+              <p>This comprehensive guide explores the best practices for building scalable web applications using modern JavaScript frameworks.</p>
+              <p>Modern JavaScript frameworks like React, Vue, and Angular have revolutionized the way we build web applications.</p>
+            </div>
+
+            <!-- 翻译面板 -->
+            <div class="translation-panel">
+              <div class="panel-header">
+                <div class="panel-title">
+                  <div class="panel-icon">🤖</div>
+                  <span class="panel-title-text">AI 翻译</span>
+                  <span class="panel-lang">EN → ZH</span>
+                </div>
+                <button class="panel-close">✕</button>
+              </div>
+              <div class="panel-body">
+                <div class="translation-title">使用现代 JavaScript 框架构建可扩展的 Web 应用</div>
+                <div class="translation-content">
+                  <p>本综合指南探讨了使用现代 JavaScript 框架构建可扩展 Web 应用的最佳实践。我们将涵盖从组件架构到状态管理的所有内容，帮助开发者创建可维护且高性能的应用程序。</p>
+                  <p>React、Vue 和 Angular 等现代 JavaScript 框架彻底改变了我们构建 Web 应用程序的方式。这些工具为开发者提供了强大的抽象，使复杂的用户界面变得易于管理和测试。<span class="streaming-cursor"></span></p>
+                </div>
+              </div>
+              <div class="panel-footer">
+                <button class="download-btn disabled">
+                  <span>📥</span>
+                  <span>翻译中...</span>
+                </button>
+                <div class="progress-bar">
+                  <div class="progress-fill"></div>
+                </div>
+                <div class="file-info">building-scalable-web-applications.md</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-wrapper">
+          <div class="screen-label">翻译完成 - 可下载</div>
+          <div class="panel-mock">
+            <div class="original-page">
+              <span class="original-label">📄 原网页</span>
+              <h2>Building Scalable Web Applications</h2>
+              <p>This comprehensive guide explores...</p>
+            </div>
+            <div class="translation-panel">
+              <div class="panel-header">
+                <div class="panel-title">
+                  <div class="panel-icon">🤖</div>
+                  <span class="panel-title-text">AI 翻译</span>
+                  <span class="panel-lang">EN → ZH</span>
+                </div>
+                <button class="panel-close">✕</button>
+              </div>
+              <div class="panel-body">
+                <div class="translation-title">使用现代 JavaScript 框架构建可扩展的 Web 应用</div>
+                <div class="translation-content">
+                  <p>本综合指南探讨了使用现代 JavaScript 框架构建可扩展 Web 应用的最佳实践。我们将涵盖从组件架构到状态管理的所有内容，帮助开发者创建可维护且高性能的应用程序。</p>
+                  <p>React、Vue 和 Angular 等现代 JavaScript 框架彻底改变了我们构建 Web 应用程序的方式。</p>
+                </div>
+              </div>
+              <div class="panel-footer">
+                <button class="download-btn">
+                  <span>📥</span>
+                  <span>下载 Markdown</span>
+                </button>
+                <div class="file-info">building-scalable-web-applications.md</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 完整交互流程 -->
+    <div class="section">
+      <div class="section-title">4. 完整交互流程</div>
+      <div class="screens" style="flex-direction: column; align-items: center;">
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-start;">
+
+          <div style="text-align: center;">
+            <div class="popup-mock" style="width: 280px; margin-bottom: 10px;">
+              <div class="header">
+                <h1 style="font-size: 14px;">🤖 AI Translate</h1>
+              </div>
+              <div class="content" style="padding: 12px;">
+                <div class="preview" style="margin-bottom: 12px;">
+                  <div class="preview-title" style="font-size: 12px;">文章标题</div>
+                  <div class="preview-excerpt" style="font-size: 11px;">文章摘要...</div>
+                </div>
+                <button class="action-btn primary" style="padding: 10px; font-size: 13px;">
+                  <span>🚀</span>
+                  <span>开始翻译</span>
+                </button>
+              </div>
+            </div>
+            <div style="color: #9ca3af; font-size: 12px;">① 点击插件图标</div>
+          </div>
+
+          <div style="color: #60a5fa; font-size: 24px; display: flex; align-items: center;">→</div>
+
+          <div style="text-align: center;">
+            <div class="popup-mock" style="width: 280px; margin-bottom: 10px;">
+              <div class="header">
+                <h1 style="font-size: 14px;">🤖 AI Translate</h1>
+              </div>
+              <div class="content" style="padding: 12px;">
+                <div class="preview" style="margin-bottom: 12px;">
+                  <div class="preview-title" style="font-size: 12px;">文章标题</div>
+                </div>
+                <button class="action-btn loading" style="padding: 10px; font-size: 13px;" disabled>
+                  <span>⏳</span>
+                  <span>翻译中<span class="loading-dots"></span></span>
+                </button>
+              </div>
+            </div>
+            <div style="color: #9ca3af; font-size: 12px;">② 提取并翻译</div>
+          </div>
+
+          <div style="color: #60a5fa; font-size: 24px; display: flex; align-items: center;">→</div>
+
+          <div style="text-align: center;">
+            <div class="panel-mock" style="width: 500px; flex-direction: column;">
+              <div class="panel-header" style="padding: 8px 12px;">
+                <div class="panel-title">
+                  <div class="panel-icon" style="width:24px;height:24px;">🤖</div>
+                  <span class="panel-title-text" style="font-size:12px;">AI 翻译</span>
+                </div>
+              </div>
+              <div class="panel-body" style="padding: 12px; min-height: 100px;">
+                <div style="font-family: Georgia, serif; font-size: 13px; line-height: 1.7;">
+                  <p>译文内容逐行显示...</p>
+                  <p>流式输出效果<span class="streaming-cursor" style="font-size: 12px;"></span></p>
+                </div>
+              </div>
+              <div class="panel-footer" style="padding: 8px 12px;">
+                <button class="download-btn" style="padding: 8px; font-size: 12px;">
+                  <span>📥</span>
+                  <span>下载 Markdown</span>
+                </button>
+              </div>
+            </div>
+            <div style="color: #9ca3af; font-size: 12px; margin-top: 10px;">③ 右侧面板预览</div>
+          </div>
+
+          <div style="color: #60a5fa; font-size: 24px; display: flex; align-items: center;">→</div>
+
+          <div style="text-align: center;">
+            <div style="background: #16a34a; color: #fff; padding: 20px 30px; border-radius: 12px; margin-bottom: 10px;">
+              <div style="font-size: 32px;">✅</div>
+              <div style="margin-top: 8px; font-size: 13px;">下载成功</div>
+              <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">article-title.md</div>
+            </div>
+            <div style="color: #9ca3af; font-size: 12px;">④ 保存文件</div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
